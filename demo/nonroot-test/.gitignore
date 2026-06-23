@@ -1,0 +1,4 @@
+# 빌드 시 policy/ 에서 복사되는 사본 (단일 출처는 policy/audit-forward.mjs)
+audit-forward.mjs
+# 사내 루트 CA 는 환경별 비밀성이 있어 커밋 금지
+ca/*.crt

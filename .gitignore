@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Per-company / generated policy artifacts — NEVER commit
+policy/company.config.json
+policy/managed-settings.signed.json
+policy/keys/
+
+# Backups created by policy install/verify
+*.bak
+
+# Personal per-project overrides (project settings.json IS committed)
+.claude/settings.local.json
+
+# Runtime / local state
+.claude/*
+.omc/
+*.log
+.DS_Store

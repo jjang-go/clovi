@@ -1,0 +1,10 @@
+{
+  "enabledPlugins": {
+    "clovi@clovi": true
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git push:*)"
+    ]
+  }
+}
