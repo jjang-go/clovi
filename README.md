@@ -56,6 +56,13 @@ sudo npx @clovi/harness policy install      # OS 경로에 정책+CLAUDE.md 배�
 
 - [팀 단위 VM 중심 운영 모델](proposals/vm-centric-deployment.md) — 팀별 Ubuntu VM + 비-root + IaC 패키지로 MDM 없이 진짜 강제
 
+## 제3자 구성요소
+
+- [ECC](https://github.com/affaan-m/ECC) — 외부 MIT 라이선스 플러그인·rules installer로 연동하며, ECC 소스는 이 저장소에 벤더링하지 않습니다.
+- [Karpathy-Inspired Claude Code Guidelines](https://github.com/multica-ai/andrej-karpathy-skills) — `CLAUDE.md`의 행동 지침 부분에 MIT 라이선스로 포함되어 있습니다.
+
+저작권 및 라이선스 전문은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 참조하세요. 이 고지는 `UNLICENSED`인 clovi 자체 코드에 별도의 라이선스를 부여하지 않습니다.
+
 ## 개발
 
 ```bash

@@ -31,6 +31,11 @@
         "url": "https://github.com/affaan-m/ECC.git"
       },
       "description": "Upstream ECC operator layer, re-exported so clovi users get ecc agents/skills/commands and can update them via /clovi:update without a frozen copy.",
+      "author": {
+        "name": "Affaan Mustafa"
+      },
+      "homepage": "https://github.com/affaan-m/ECC",
+      "license": "MIT",
       "category": "workflow",
       "tags": ["ecc", "agents", "skills"],
       "strict": false
