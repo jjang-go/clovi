@@ -1,0 +1,24 @@
+{
+  "name": "clovi",
+  "version": "0.1.0",
+  "description": "clovi in-house Claude Code harness - company commands, guardrail hooks, approved MCP servers, and a thin update/doctor layer that sits on top of the ecc plugin without freezing it",
+  "author": {
+    "name": "clovi",
+    "url": "https://github.com/jjang-go/clovi"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "claude-code",
+    "clovi",
+    "harness",
+    "governance",
+    "managed-policy",
+    "commands",
+    "hooks"
+  ],
+  "mcpServers": "./.mcp.json",
+  "commands": [
+    "./commands/"
+  ],
+  "hooks": "./hooks/hooks.json"
+}
