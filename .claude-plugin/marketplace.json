@@ -1,0 +1,44 @@
+{
+  "name": "clovi",
+  "owner": {
+    "name": "clovi Developer Experience",
+    "email": "tykim9532@gmail.com"
+  },
+  "metadata": {
+    "description": "clovi in-house Claude Code marketplace. Ships the clovi harness plugin and re-exports the upstream ecc plugin so ECC stays updatable instead of frozen."
+  },
+  "plugins": [
+    {
+      "name": "clovi",
+      "source": "./",
+      "description": "clovi in-house harness layer - company commands, guardrail hooks, approved MCP servers, update/doctor tooling. Thin layer on top of ecc.",
+      "version": "0.1.0",
+      "author": {
+        "name": "clovi",
+        "email": "tykim9532@gmail.com"
+      },
+      "homepage": "https://github.com/jjang-go/clovi",
+      "license": "UNLICENSED",
+      "keywords": ["clovi", "harness", "governance", "managed-policy"],
+      "category": "workflow",
+      "tags": ["clovi", "harness", "governance"],
+      "strict": false
+    },
+    {
+      "name": "ecc",
+      "source": {
+        "source": "git",
+        "url": "https://github.com/affaan-m/ECC.git"
+      },
+      "description": "Upstream ECC operator layer, re-exported so clovi users get ecc agents/skills/commands and can update them via /clovi:update without a frozen copy.",
+      "author": {
+        "name": "Affaan Mustafa"
+      },
+      "homepage": "https://github.com/affaan-m/ECC",
+      "license": "MIT",
+      "category": "workflow",
+      "tags": ["ecc", "agents", "skills"],
+      "strict": false
+    }
+  ]
+}

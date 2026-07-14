@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# claude-clovi — clovi 런치 래퍼.
+#
+# 두 가지를 보장한 뒤 real claude 를 exec 한다:
+#   1) 동적 host/user 라벨 — host.name/system.user (서버·OS사용자별 조회용)
+#   2) 텔레메트리 자체 보장 — managed-settings env 적용 여부와 무관하게 OTLP 수집이 켜지도록
+#      (현장 검증: managed env 가 항상 자식 프로세스에 적용되진 않음. 래퍼의 OS env 는 확실히 적용됨)
+# 모든 값은 "이미 설정돼 있으면 존중"(${VAR:-default}). 어떤 단계 실패도 claude 실행을 막지 않음.
+set -u
+
+POLICY="${CLOVI_MANAGED_SETTINGS:-/etc/claude-code/managed-settings.json}"
+
+# OTLP endpoint 결정: 기존 env > 정책파일 > 기본값(데모 스택)
+ep="${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+if [ -z "$ep" ] && [ -r "$POLICY" ]; then
+  ep="$(node -e 'const fs=require("fs");try{const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));process.stdout.write((p.env&&p.env.OTEL_EXPORTER_OTLP_ENDPOINT)||"")}catch{}' "$POLICY" 2>/dev/null)"
+fi
+ep="${ep:-http://localhost:4318}"
+ep="${ep%/}"
+
+# 텔레메트리 활성화 (자급식)
+export CLAUDE_CODE_ENABLE_TELEMETRY="${CLAUDE_CODE_ENABLE_TELEMETRY:-1}"
+export OTEL_METRICS_EXPORTER="${OTEL_METRICS_EXPORTER:-otlp}"
+export OTEL_LOGS_EXPORTER="${OTEL_LOGS_EXPORTER:-otlp}"
+export OTEL_EXPORTER_OTLP_PROTOCOL="${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+export OTEL_EXPORTER_OTLP_ENDPOINT="$ep"
+export OTEL_METRIC_EXPORT_INTERVAL="${OTEL_METRIC_EXPORT_INTERVAL:-10000}"
+# 감사 훅 싱크(비-OTEL_ 이라 자식 env 에서 살아남음)
+export CLOVI_AUDIT_OTLP_ENDPOINT="${CLOVI_AUDIT_OTLP_ENDPOINT:-$ep/v1/logs}"
+
+# 동적 신원 (best-effort)
+host="$(hostname 2>/dev/null || uname -n 2>/dev/null || echo unknown)"
+user="$(id -un 2>/dev/null || echo "${USER:-unknown}")"
+attrs="host.name=${host},system.user=${user}"
+[ -n "${OTEL_RESOURCE_ATTRIBUTES:-}" ] && attrs="${OTEL_RESOURCE_ATTRIBUTES},${attrs}"
+export OTEL_RESOURCE_ATTRIBUTES="$attrs"
+
+# real claude exec (래퍼 이름이 달라 재귀 안전)
+real="${CLOVI_REAL_CLAUDE:-$(command -v claude 2>/dev/null)}"
+[ -z "$real" ] && { echo "claude-clovi: real 'claude' not found on PATH" >&2; exit 127; }
+exec "$real" "$@"

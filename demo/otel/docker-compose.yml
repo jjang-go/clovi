@@ -1,0 +1,80 @@
+# clovi 하네스 — OTEL 시연 스택
+# Claude Code(OTLP) → OTEL Collector → Prometheus(메트릭) + Loki(로그) → Grafana(시각화)
+#
+#   띄우기:  cd demo/otel && docker compose up -d
+#   대시보드: http://localhost:3000  (익명 접속, 로그인 불필요)
+#   끄기:    docker compose down            (데이터 보존)
+#            docker compose down -v         (볼륨까지 삭제)
+#
+# 이 스택을 띄운 뒤 company.config.demo.json 의 otelEndpoint(http://localhost:4318)로
+# 관리형 정책을 설치하면 Claude Code 텔레메트리가 여기로 흘러 Grafana에 표시됩니다.
+#
+# 보존기간(일별/월별 조회 범위)은 정적이 아니라 환경변수로 조정합니다(기본 400d=13개월):
+#   CLOVI_PROM_RETENTION=90d CLOVI_LOKI_RETENTION=90d docker compose up -d
+#   또는 demo/otel/.env 파일에 두 변수를 적어두면 자동 적용됩니다.
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.119.0
+    container_name: clovi-otel-collector
+    command: ["--config=/etc/otel/collector.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otel/collector.yaml:ro
+    ports:
+      - "4318:4318"   # OTLP/HTTP  ← Claude Code 가 여기로 전송
+      - "4317:4317"   # OTLP/gRPC  (예비)
+      - "8889:8889"   # Prometheus 스크랩 엔드포인트(내부용)
+    depends_on:
+      - loki
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: clovi-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      # 보존기간: CLOVI_PROM_RETENTION 으로 조정(기본 400d=13개월, 월별 조회용).
+      #   변경 예:  CLOVI_PROM_RETENTION=90d docker compose up -d
+      - "--storage.tsdb.retention.time=${CLOVI_PROM_RETENTION:-400d}"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: clovi-loki
+    # -config.expand-env=true → loki-config.yaml 의 ${CLOVI_LOKI_RETENTION:-400d} 치환
+    command: ["-config.file=/etc/loki/local-config.yaml", "-config.expand-env=true"]
+    environment:
+      # 보존기간(기본 400d=13개월). 변경 예: CLOVI_LOKI_RETENTION=90d docker compose up -d
+      CLOVI_LOKI_RETENTION: ${CLOVI_LOKI_RETENTION:-400d}
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: clovi-grafana
+    environment:
+      # 시연 편의: 로그인 없이 바로 대시보드 — 운영 배포에는 절대 사용 금지
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_DEFAULT_THEME: "light"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+
+volumes:
+  prometheus-data:
+  loki-data:
+  grafana-data:

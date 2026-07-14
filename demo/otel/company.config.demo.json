@@ -1,0 +1,11 @@
+{
+  "policyVersion": "2026.06.0-demo",
+  "otelEndpoint": "http://localhost:4318",
+  "mcpAllowlist": [],
+  "auditCommand": "node /root/projects/clovi/clovi-plugin/policy/audit-forward.mjs",
+  "_notes": {
+    "purpose": "시연 전용. demo/otel 스택을 `docker compose up -d` 한 뒤 이 설정으로 policy install 하면 Claude Code 텔레메트리가 로컬 Grafana(http://localhost:3000)로 흐른다.",
+    "otelEndpoint": "로컬 OTEL Collector(OTLP/HTTP). 실제 배포에서는 사내 콜렉터 주소로 교체.",
+    "auditCommand": "이 머신 기준 절대경로. 다른 머신/운영 배포 시 audit-forward.mjs 실제 배포 위치로 교체."
+  }
+}

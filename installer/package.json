@@ -1,0 +1,21 @@
+{
+  "name": "@clovi/harness",
+  "version": "0.1.0",
+  "description": "clovi Claude Code harness installer - bootstraps user/project scopes and injects the MDM-delivered managed policy",
+  "type": "module",
+  "bin": {
+    "clovi-harness": "src/cli.mjs"
+  },
+  "files": [
+    "src/",
+    "../policy/",
+    "../templates/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "UNLICENSED"
+}

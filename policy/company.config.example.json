@@ -1,0 +1,12 @@
+{
+  "policyVersion": "2026.06.0",
+  "otelEndpoint": "http://localhost:4318",
+  "mcpAllowlist": [],
+  "auditCommand": "node /opt/clovi/audit-forward.mjs",
+  "_notes": {
+    "policyVersion": "Bump on every policy change; /clovi:doctor compares this against the deployed file to detect drift.",
+    "otelEndpoint": "기본값은 demo/otel 시연 스택(로컬 OTEL Collector)을 가리킨다. `cd demo/otel && docker compose up -d` 후 그대로 동작. 운영 배포에서는 사내 콜렉터 주소로 교체하고, 텔레메트리를 끄려면 \"\"로 둔다(모든 OTEL env 제거).",
+    "mcpAllowlist": "Exact MCP server names permitted; everything else is blocked.",
+    "auditCommand": "Absolute command the PreToolUse(Bash) audit hook runs; deployed alongside managed-settings by MDM."
+  }
+}

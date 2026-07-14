@@ -1,0 +1,61 @@
+{
+  "_comment": "clovi managed-policy BASE template. installer/src/render.mjs deep-merges company.config.json into this and writes the result to the OS managed-settings.json path. Highest-precedence scope: users cannot override. Keep this MINIMAL (guardrails only).",
+  "permissions": {
+    "deny": [
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~/*)",
+      "Bash(sudo *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/credentials)",
+      "Read(**/.npmrc)",
+      "Read(**/.pypirc)",
+      "Write(//etc/claude-code/**)",
+      "Write(//Library/Application Support/ClaudeCode/**)",
+      "Write(//c/ProgramData/ClaudeCode/**)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "__CLOVI_OTEL_ENDPOINT__",
+    "OTEL_METRIC_EXPORT_INTERVAL": "10000"
+  },
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["__CLOVI_MCP_ALLOWLIST__"],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__CLOVI_AUDIT_CMD__"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__CLOVI_AUDIT_CMD__"
+          }
+        ]
+      }
+    ]
+  }
+}
