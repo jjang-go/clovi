@@ -99,6 +99,17 @@ export OTEL_RESOURCE_ATTRIBUTES="system.user=$(whoami),host.name=$(hostname)"   
 - **위험 명령 차단** 데모를 같이 보려면 `PreToolUse` 에 `policy/guard.mjs` 도 추가하세요(`sudo`·`rm -rf`·`.env` 등 실행 전 차단).
 - 비특권 사용자에서의 **변조 불가 강제**·데이터 거버넌스(프롬프트 마스킹·보존)는 [demo/nonroot-test](../nonroot-test/README.md) 와 [docs/08](../../docs/08-telemetry-audit-governance.md) 참조.
 
+### 민감 정보 Slack 알림 (선택)
+
+감사 로그에 키·비밀·개인정보가 감지되면 Slack 으로 알립니다(감지 범위는 [docs/08 §3.3](../../docs/08-telemetry-audit-governance.md)). Slack 에서 Incoming Webhook 을 만든 뒤 주소를 `demo/otel/.env` 에 적고 Grafana 를 다시 띄웁니다. `.env` 는 커밋하지 않습니다.
+
+```bash
+echo 'CLOVI_SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...' >> .env
+docker compose up -d grafana
+```
+
+주소를 적지 않으면 알림 규칙은 동작하지만 전송만 실패합니다(Grafana 로그에 `Failed to send Slack message`).
+
 ## 4. 대시보드 보기
 
 http://localhost:3000 → `clovi` 폴더 → **Claude Code — clovi 하네스 텔레메트리**
@@ -130,6 +141,6 @@ docker compose down -v    # 볼륨까지 삭제(초기화)
 | `otel-collector.yaml` | OTLP 수신 → Prometheus/Loki/debug 분배 |
 | `loki-config.yaml` | Loki 단일바이너리 설정(구조화 메타데이터·compactor 보존) |
 | `prometheus.yml` | Collector(:8889) 스크랩 설정 |
-| `grafana/provisioning/` | 데이터소스(Prometheus·Loki) + 대시보드 자동 등록 |
+| `grafana/provisioning/` | 데이터소스(Prometheus·Loki) + 대시보드 + 민감 정보 Slack 알림 자동 등록 |
 | `grafana/dashboards/claude-code.json` | 시연 대시보드(접이식 5섹션) |
 | `company.config.demo.json` | 경로 A용 정책 설정(otelEndpoint=localhost:4318) |

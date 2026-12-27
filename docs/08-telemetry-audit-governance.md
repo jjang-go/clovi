@@ -102,7 +102,18 @@ curl -s localhost:8889/metrics | grep '^claude_code_session_count' | grep -o 'ho
 - 프롬프트 전문은 PII·비밀 잔존 가능 → **Loki 접근통제 + 보존기간(`CLOVI_LOKI_RETENTION`)** 정책 필수.
 - 조절 env: `CLOVI_AUDIT_PROMPT_MAX`, `CLOVI_AUDIT_OUTPUT_MAX`.
 
-### 3.3 훅 등록 예 (settings.json)
+### 3.3 민감 정보 감지와 Slack 알림
+
+프롬프트에 붙여 넣은 키는 훅이 기록하기 전에 이미 모델로 전달되므로 감사 훅으로는 막지 못한다. 대신 감지한 즉시 알려 빠르게 대응하게 한다.
+
+- `maskSecrets()` 가 아래 값을 `***종류***` 로 가리고, 레코드에 `sensitive`(예: `aws_key,phone`)를 남긴다. 원래 값은 로컬 JSONL 과 Loki 어디에도 남지 않는다.
+  - 키: AWS 액세스 키, GitHub 토큰, `sk-` 토큰, Slack 토큰, 개인 키, JWT
+  - 비밀: `--password` 같은 플래그 값, `password=`·`token:` 같은 키-값, `Authorization: Bearer`
+  - 개인정보: 주민등록번호, 휴대전화 번호, 이메일(`noreply` 제외), 카드 번호
+- Grafana 알림 규칙(`demo/otel/grafana/provisioning/alerting/sensitive.yaml`)이 1분마다 최근 2분의 감사 로그를 보고, `sensitive` 가 있으면 사용자·호스트·종류만 담아 Slack 으로 보낸다.
+- 정규식 기반이라 놓치는 값과 잘못 걸리는 값(예시 이메일, 테스트 카드 번호)이 있다.
+
+### 3.4 훅 등록 예 (settings.json)
 ```json
 "hooks": {
   "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node <PATH>/audit-forward.mjs" }] }],

@@ -64,6 +64,9 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_USERS_DEFAULT_THEME: "light"
+      # 민감 정보 Slack 알림(grafana/provisioning/alerting/sensitive.yaml). demo/otel/.env 에 적는다.
+      # 비어 있으면 Grafana 가 설정을 거부해 뜨지 않으므로, 외부로 나가지 않는 자리표시 주소를 쓴다(전송만 실패).
+      CLOVI_SLACK_WEBHOOK_URL: ${CLOVI_SLACK_WEBHOOK_URL:-http://localhost/clovi-slack-unset}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
