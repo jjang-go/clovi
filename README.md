@@ -44,6 +44,10 @@ sudo npx @clovi/harness policy install      # OS 경로에 정책+CLAUDE.md 배�
 | 텔레메트리·대시보드 | OTEL 스택(Collector·Prometheus·Loki·Grafana) + 비용/효율/채택/감사/신뢰성 대시보드 | [demo/otel/README.md](demo/otel/README.md) |
 | 비-root 거버넌스·감사 | Ubuntu 컨테이너에서 비특권 사용자 대상 정책 강제·명령 감사 검증 | [demo/nonroot-test/README.md](demo/nonroot-test/README.md) |
 
+비-root 데모 컨테이너(사용자 `dev`)에서 실제 Claude Code 세션을 돌린 대시보드입니다. 감사·보안 섹션에서 프롬프트의 AWS 키가 `***AWS_KEY***` 로 가려지고(`sensitive=aws_key`), 가드 훅이 막은 `sudo` 명령이 보안 레드플래그와 실패 명령에 남습니다.
+
+![clovi Grafana 대시보드: 감사·보안 섹션을 펼친 화면](docs/images/grafana-dashboard.png)
+
 > ⚠️ 머신이 Anthropic Console **원격관리** 대상이면 로컬 `managed-settings.json` 이 무시되어 `policy install` 만으로는 텔레메트리가 흐르지 않습니다. **내 환경이 원격관리 대상인지 확인하는 법**과 OS-env / 런치 래퍼 차선책은 [08 · 텔레메트리·감사·거버넌스](docs/08-telemetry-audit-governance.md) 참조.
 
 ## 강제의 현실

@@ -1,0 +1,61 @@
+# 감사 로그(claude-code-audit)에 키·비밀·개인정보가 감지되면 Slack 으로 알린다.
+# audit-forward.mjs 가 값을 ***종류*** 로 가리고 sensitive 속성(aws_key, rrn …)을 남기므로,
+# 알림에는 원래 값이 아니라 사용자·호스트·종류만 담긴다.
+# Webhook 주소는 CLOVI_SLACK_WEBHOOK_URL 환경 변수(demo/otel/.env)로 넘기고 커밋하지 않는다.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: clovi-slack
+    receivers:
+      - uid: clovi-slack
+        type: slack
+        disableResolveMessage: true
+        settings:
+          url: $__env{CLOVI_SLACK_WEBHOOK_URL}
+          title: "[clovi] Claude Code 감사 로그에서 민감 정보 감지"
+          text: |-
+            {{ range .Alerts }}• 사용자 `{{ .Labels.user }}` / 호스트 `{{ .Labels.host }}` / 종류 `{{ .Labels.sensitive }}` / 기록 `{{ .Labels.kind }}`
+            {{ end }}원래 값은 감사 로그에도 가려져 있습니다. Grafana 감사 섹션에서 세션을 확인하세요.
+
+policies:
+  - orgId: 1
+    receiver: clovi-slack
+    group_by: [alertname, user, host]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 1h
+
+groups:
+  - orgId: 1
+    name: clovi-sensitive
+    folder: clovi
+    interval: 1m
+    rules:
+      - uid: clovi-sensitive-data
+        title: 민감 정보 감지
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 120, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: 'sum by (user, host, kind, sensitive) (count_over_time({service_name="claude-code-audit"} | sensitive!="" [2m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: 감사 로그에서 키·비밀·개인정보가 감지되었습니다.

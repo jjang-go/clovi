@@ -6,6 +6,9 @@ policy/company.config.json
 policy/managed-settings.signed.json
 policy/keys/
 
+# Demo stack secrets (Slack webhook 등)
+demo/otel/.env
+
 # Backups created by policy install/verify
 *.bak
 

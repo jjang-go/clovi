@@ -20,6 +20,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir, hostname, userInfo } from "node:os";
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 
 const LOG_PATH = process.env.CLOVI_AUDIT_LOG || join(homedir(), ".claude", "clovi", "command-audit.jsonl");
 const SEEN_PATH = join(dirname(LOG_PATH), ".seen-tool-errors");
@@ -28,15 +29,38 @@ const HTTP_TIMEOUT_MS = Number(process.env.CLOVI_AUDIT_HTTP_TIMEOUT_MS || 1500);
 const OUTPUT_MAX = Number(process.env.CLOVI_AUDIT_OUTPUT_MAX || 2000);
 const PROMPT_MAX = Number(process.env.CLOVI_AUDIT_PROMPT_MAX || 2000);
 
-/** 흔한 비밀 패턴을 가려 감사 로그에 자격증명이 남지 않게 한다. */
-function maskSecrets(text) {
+/** 키·비밀·개인정보 패턴을 ***종류*** 표시로 가려 감사 로그에 원래 값이 남지 않게 한다.
+ *  종류 표시는 sensitiveKinds 가 다시 읽어 알림(Grafana → Slack) 조건으로 쓴다.
+ *  구체적인 키 패턴을 먼저 가리고, 일반 비밀(password= 등)은 이미 가린 값(***)이나 변수($)를 건너뛴다. */
+const MASKS = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "***PRIVATE_KEY***"],
+  [/\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "***JWT***"],
+  [/(authorization:\s*bearer\s+)\S+/gi, "$1***BEARER_TOKEN***"],
+  [/\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b/g, "***AWS_KEY***"],
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, "***GH_TOKEN***"],
+  [/\bsk-[A-Za-z0-9_-]{20,}/g, "***SK_TOKEN***"],
+  [/\bxox[abposr]-[A-Za-z0-9-]{10,}/g, "***SLACK_TOKEN***"],
+  [/(--?(?:password|token|secret|api[-_]?key|auth)[=\s]+)(?![*$])\S+/gi, "$1***SECRET***"],
+  [/(\b[\w-]*(?:password|passwd|secret|token|api[-_]?key)[\w-]*\s*[:=]\s*)(["']?)(?![*$])[^\s"']+\2/gi, "$1$2***SECRET***$2"],
+  [/(?<!\d)\d{6}-[1-8]\d{6}(?!\d)/g, "***RRN***"],
+  [/(?<!\d)(?:\d{4}[- ]){3}\d{4}(?!\d)/g, "***CARD***"],
+  [/(?<!\d)01[016789]-?\d{3,4}-?\d{4}(?!\d)/g, "***PHONE***"],
+  [/\b(?![\w.+-]*noreply@)[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "***EMAIL***"],
+];
+
+export function maskSecrets(text) {
   if (typeof text !== "string") return text;
-  return text
-    .replace(/(--?(?:password|token|secret|api[-_]?key|auth)[=\s]+)(\S+)/gi, "$1***")
-    .replace(/(authorization:\s*bearer\s+)(\S+)/gi, "$1***")
-    .replace(/\b(AKIA[0-9A-Z]{16})\b/g, "***AWS_KEY***")
-    .replace(/\b(gh[pousr]_[A-Za-z0-9]{20,})\b/g, "***GH_TOKEN***")
-    .replace(/\b(sk-[A-Za-z0-9]{20,})\b/g, "***SK_TOKEN***");
+  return MASKS.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
+/** 가린 텍스트들에서 감지 종류(aws_key, rrn …)를 중복 없이 순서대로 돌려준다. */
+export function sensitiveKinds(...texts) {
+  const kinds = new Set();
+  for (const t of texts) {
+    if (typeof t !== "string") continue;
+    for (const m of t.matchAll(/\*\*\*([A-Z_]+)\*\*\*/g)) kinds.add(m[1].toLowerCase());
+  }
+  return [...kinds];
 }
 
 function truncate(s, max = OUTPUT_MAX) {
@@ -154,7 +178,14 @@ function extractNewFailures(path, base) {
 }
 
 // ---- 이벤트별 레코드(배열) 빌드 ----
-function buildRecords(payload) {
+export function buildRecords(payload) {
+  return buildRawRecords(payload).map((rec) => {
+    const kinds = sensitiveKinds(rec.prompt, rec.command, rec.output);
+    return kinds.length ? { ...rec, sensitive: kinds.join(",") } : rec;
+  });
+}
+
+function buildRawRecords(payload) {
   const base = {
     ts: new Date().toISOString(),
     user: safe(() => userInfo().username),
@@ -236,6 +267,7 @@ function toOtlpLog(record) {
   if (record.exitCode !== null && record.exitCode !== undefined) int("exit_code", record.exitCode);
   if (record.interrupted !== undefined) attrs.push({ key: "interrupted", value: { boolValue: !!record.interrupted } });
   if (record.failed) str("failed", "true");
+  str("sensitive", record.sensitive);
 
   let body;
   if (record.kind === "prompt") body = `[prompt] ${record.prompt ?? ""}`;
@@ -294,4 +326,7 @@ async function main() {
   }
 }
 
-main().finally(() => process.exit(0));
+// 훅으로 실행될 때만 동작한다. 테스트는 함수만 가져다 쓴다.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().finally(() => process.exit(0));
+}
