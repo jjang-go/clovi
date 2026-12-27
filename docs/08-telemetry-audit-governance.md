@@ -110,6 +110,7 @@ curl -s localhost:8889/metrics | grep '^claude_code_session_count' | grep -o 'ho
   - 키: AWS 액세스 키, GitHub 토큰, `sk-` 토큰, Slack 토큰, 개인 키, JWT
   - 비밀: `--password` 같은 플래그 값, `password=`·`token:` 같은 키-값, `Authorization: Bearer`
   - 개인정보: 주민등록번호, 휴대전화 번호, 이메일(`noreply` 제외), 카드 번호
+- 가드 훅(`policy/guard.mjs`)도 막은 명령을 같은 규칙으로 가려 기록하고 `sensitive` 를 남긴다.
 - Grafana 알림 규칙(`demo/otel/grafana/provisioning/alerting/sensitive.yaml`)이 1분마다 최근 2분의 감사 로그를 보고, `sensitive` 가 있으면 사용자·호스트·종류만 담아 Slack 으로 보낸다.
 - 정규식 기반이라 놓치는 값과 잘못 걸리는 값(예시 이메일, 테스트 카드 번호)이 있다.
 
