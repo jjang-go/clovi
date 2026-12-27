@@ -1,6 +1,6 @@
 # clovi harness
 
-clovi 사내 Claude Code 하네스. 하나의 패키지로 **3개 설정 스코프 + 전사 지침**을, 업스트림 `ecc` 플러그인 위에 얹습니다(ecc는 재export — 복제·고정하지 않음).
+기업용 Claude Code 하네스. 하나의 패키지로 **3개 설정 스코프 + 전사 지침**을, 업스트림 `ecc` 플러그인 위에 얹습니다(ecc는 재export — 복제·고정하지 않음).
 
 - **강제(enforcement)** → `managed-settings.json` (권한 deny·MCP 허용목록·telemetry·명령 감사)
 - **유도(guidance)** → 관리형 `CLAUDE.md` (전사 코딩/보안 지침)

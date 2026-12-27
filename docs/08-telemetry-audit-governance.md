@@ -16,7 +16,7 @@
 
 ## 1. 결정적 발견 — 원격관리 조직에선 로컬 managed-settings 가 무시된다
 
-이 조직(`Clovi Inc.`)은 Anthropic Console 원격관리 정책을 받는다. 그 결과:
+검증에 쓴 조직은 Anthropic Console 원격관리 정책을 받는다. 그 결과:
 
 - `policySettings`(=managed 슬롯)는 **원격 정책으로 채워지고**, 로컬 `/etc/claude-code/managed-settings.json` 의 `env`·`hooks`·`permissions` 는 **적용되지 않는다**.
 - 증거: `~/.claude/debug/*.txt` 에서
